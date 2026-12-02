@@ -1,4 +1,16 @@
-# Blue Triangle 2.20.0 Latest, October 30 2026
+# Blue Triangle 2.20.1 Latest, December 02 2026
+### New Features
+- Purchase de-duplication: when an order number that was already sent in the current session is submitted again within 1 hour, its Cart Value is moved to Page Value so the same purchase is not counted twice.
+- React Native JS thread hangs are reported in the responsiveness data and included in the screen responsiveness grade.
+- Network, fatal error and non-fatal error sampling decisions are exposed in the remote configuration sync to cross-platform SDKs.
+
+### Bug Fixes and New Improvements
+- A session no longer expires while the app is in the foreground; expiration is only checked when the app comes back from the background.
+- Renamed the `AccessResourceUsage` error type to `ExcessResourceUsage`, and native app crash events are sent with event type 6.
+- Crash and ANR stack traces are sent with their symbol type.
+- Memory warning message now reads "App using more than 80% of the available limit of".
+
+# Blue Triangle 2.20.0, October 30 2026
 ### New Features
 - Screen Responsiveness: tracks jank, hitch and hang frames per screen and reports a responsiveness grade with each screen and custom timer.
 - Fatal ANR: ANRs that terminate the app are reported on the next app launch (Android 11 and above).
