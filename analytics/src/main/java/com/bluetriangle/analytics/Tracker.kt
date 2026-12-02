@@ -52,6 +52,7 @@ import com.bluetriangle.analytics.jank.JankFrameMonitor
 import com.bluetriangle.analytics.launchtime.LaunchMonitor
 import com.bluetriangle.analytics.launchtime.LaunchReporter
 import com.bluetriangle.analytics.lifecycle.LifecycleRegistry
+import com.bluetriangle.analytics.model.BTTSymbolType
 import com.bluetriangle.analytics.networkcapture.CapturedRequest
 import com.bluetriangle.analytics.networkcapture.NetworkError
 import com.bluetriangle.analytics.networkcapture.NetworkErrorHolder
@@ -1457,6 +1458,10 @@ class Tracker private constructor(
         globalPropertiesStore.setCustomCategory(CustomCategory.Category5, value)
     }
 
+    fun reportJSHang(screen: String, durationMs: Long) {
+        jankFrameMonitor?.recordJSHang(screen, durationMs * 1_000_000)
+    }
+
     @JvmOverloads
     fun trackError(message: String, threadStack: String? = null) {
         trackException(message, threadStack, object : Throwable() {
@@ -1491,7 +1496,7 @@ class Tracker private constructor(
         val mostRecentTimer = getMostRecentTimer()
         mostRecentTimer?.generateNativeAppProperties()
 
-        val exceptionInfo = Utils.exceptionToStacktrace(message, exception)
+        val exceptionInfo = Utils.exceptionToStacktrace(message, exception, false)
         trackerExecutor.submit(
             CrashRunnable(
                 configuration,
