@@ -100,4 +100,5 @@
     <string name="jank_test_">Jank Test (Hitch &amp; Hang)></string>
     <string name="fatal_anr">Fatal ANR</string>
     <string name="tab_container_activity">Tab Container Activity</string>
+    <string name="purchase_confirmation">Purchase Confirmation</string>
 </resources>
