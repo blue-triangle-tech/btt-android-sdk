@@ -9,6 +9,7 @@
 - Renamed the `AccessResourceUsage` error type to `ExcessResourceUsage`, and native app crash events are sent with event type 6.
 - Crash and ANR stack traces are sent with their symbol type.
 - Memory warning message now reads "App using more than 80% of the available limit of".
+- Launch time timers set the traffic segment to `LaunchTime`, matching iOS.
 
 # Blue Triangle 2.20.0, October 30 2026
 ### New Features
