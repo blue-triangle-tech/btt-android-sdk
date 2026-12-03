@@ -113,6 +113,42 @@ class PurchaseDeduplicatorTest {
     }
 
     @Test
+    fun `repeat with order id but no cart value keeps its page value`() {
+        deduplicator.deduplicate(purchaseTimer("ORD-1"), "session-1")
+
+        val followUp = Timer("Receipt", null).apply {
+            setOrderNumber("ORD-1")
+            setPageValue(12.0)
+        }
+        deduplicator.deduplicate(followUp, "session-1")
+
+        assertEquals("12.0", followUp.getField(Timer.FIELD_PAGE_VALUE))
+        assertEquals("0", followUp.getField(Timer.FIELD_CART_VALUE))
+    }
+
+    @Test
+    fun `order id seen without cart value does not dedupe the later purchase`() {
+        val checkoutStart = Timer("Checkout", null).apply { setOrderNumber("ORD-1") }
+        deduplicator.deduplicate(checkoutStart, "session-1")
+
+        val purchase = purchaseTimer("ORD-1")
+        deduplicator.deduplicate(purchase, "session-1")
+
+        assertIsPurchase(purchase, "ORD-1")
+    }
+
+    @Test
+    fun `repeated purchase adds cart value to existing page value`() {
+        deduplicator.deduplicate(purchaseTimer("ORD-1"), "session-1")
+
+        val repeat = purchaseTimer("ORD-1").apply { setPageValue(0.5) }
+        deduplicator.deduplicate(repeat, "session-1")
+
+        assertEquals("100.0", repeat.getField(Timer.FIELD_PAGE_VALUE))
+        assertEquals("0", repeat.getField(Timer.FIELD_CART_VALUE))
+    }
+
+    @Test
     fun `timer without order id is never deduplicated`() {
         repeat(2) {
             val timer = Timer("Cart", null).apply { setCartValue(10.0) }

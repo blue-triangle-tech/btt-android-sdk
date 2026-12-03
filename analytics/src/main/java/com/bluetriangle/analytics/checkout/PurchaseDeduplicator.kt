@@ -21,13 +21,18 @@ internal object PurchaseDeduplicator {
 
     private var sessionId: String? = null
 
-    /** Order number to the time it was last sent as a purchase. */
+    /** Order number to the time it was first sent as a purchase. */
     private val sentOrderNumbers = HashMap<String, Long>()
 
     @Synchronized
     fun deduplicate(timer: Timer, sessionId: String) {
         if (!timer.isFieldSet(Timer.FIELD_ORDER_NUMBER)) return
         val orderNumber = timer.getField(Timer.FIELD_ORDER_NUMBER) ?: return
+
+        // Only a timer carrying a cart value is a purchase. Timers that just carry the order number
+        // (e.g. via a global field) neither register the order nor have their page value touched.
+        val cartValue = timer.getField(Timer.FIELD_CART_VALUE)?.toDoubleOrNull()
+        if (!timer.isFieldSet(Timer.FIELD_CART_VALUE) || cartValue == null || cartValue <= 0.0) return
 
         if (this.sessionId != sessionId) {
             this.sessionId = sessionId
@@ -42,7 +47,13 @@ internal object PurchaseDeduplicator {
             return
         }
 
-        timer.getField(Timer.FIELD_CART_VALUE)?.let { timer.setField(Timer.FIELD_PAGE_VALUE, it) }
+        // Add to any page value the app already set instead of overwriting it.
+        val existingPageValue = timer.getFields()[Timer.FIELD_PAGE_VALUE]?.toDoubleOrNull()
+        if (existingPageValue == null) {
+            timer.setField(Timer.FIELD_PAGE_VALUE, cartValue)
+        } else {
+            timer.setField(Timer.FIELD_PAGE_VALUE, existingPageValue + cartValue)
+        }
         timer.clearField(Timer.FIELD_CART_VALUE)
         logD(TAG, "purchase-deduplicated (orderNumber: \"$orderNumber\", sessionId: $sessionId)")
     }

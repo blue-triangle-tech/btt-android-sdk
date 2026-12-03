@@ -42,11 +42,11 @@ internal data class JankMetrics(
     val hangFrameCount: Long,
     val totalHangDurationMs: Long,
     val longestHangMs: Long,
-    val jsHangCount : Long = 0,
-    val jsTotalHangDurationMs: Long = 0,
-    val jsLongestHang:Long = 0,
     val jankHistogram: String = EMPTY_JANK_HISTOGRAM,
-    val jankSeverity: Double = 0.0
+    val jankSeverity: Double = 0.0,
+    val jsHangCount: Long = 0,
+    val jsTotalHangDurationMs: Long = 0,
+    val jsLongestHang: Long = 0
 ) : Parcelable{
     fun toJsonString(): String {
         return JSONObject().apply {
