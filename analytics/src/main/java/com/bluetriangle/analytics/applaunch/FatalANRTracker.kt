@@ -22,6 +22,7 @@ import com.bluetriangle.analytics.anrwatchdog.AnrDetector
 import com.bluetriangle.analytics.anrwatchdog.AnrListener
 import com.bluetriangle.analytics.deviceinfo.IDeviceInfoProvider
 import com.bluetriangle.analytics.event.CrashSource
+import com.bluetriangle.analytics.model.BTTSymbolType
 import com.bluetriangle.analytics.utility.CrashTraceParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +129,7 @@ internal class FatalANRTracker(
     private fun errorTypeOf(exitInfo: ApplicationExitInfo): Tracker.BTErrorType? {
         return when (exitInfo.reason) {
             ApplicationExitInfo.REASON_ANR -> Tracker.BTErrorType.FatalANR
-            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> Tracker.BTErrorType.AccessResourceUsage
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> Tracker.BTErrorType.ExcessResourceUsage
             else -> null
         }
     }
@@ -142,7 +143,7 @@ internal class FatalANRTracker(
                     "Status: ${exitInfo.status}, Description: ${exitInfo.description}, at ${exitInfo.timestamp}"
         )
 
-        val exitInfoDetail = CrashTraceParser.parseApplicationExitInfo(exitInfo, errorType, errorType.getPrefix())
+        val exitInfoDetail = CrashTraceParser.parseApplicationExitInfo(exitInfo, errorType, errorType.getPrefix(), BTTSymbolType.AndroidNative)
 
         tracker.trackerExecutor.submit(
             CrashRunnable(
@@ -220,7 +221,7 @@ internal class FatalANRTracker(
     fun Tracker.BTErrorType.getPrefix(): String {
         return when (this) {
             Tracker.BTErrorType.FatalANR -> "Fatal ANR:"
-            Tracker.BTErrorType.AccessResourceUsage -> "Excess Resource Usage:"
+            Tracker.BTErrorType.ExcessResourceUsage -> "Excess Resource Usage:"
             else -> ""
         }
     }

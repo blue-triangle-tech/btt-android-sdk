@@ -29,6 +29,7 @@ import com.bluetriangle.analytics.anrwatchdog.AnrManager
 import com.bluetriangle.analytics.applaunch.AppLaunchReporter
 import com.bluetriangle.analytics.breadcrumbs.BreadcrumbsManager
 import com.bluetriangle.analytics.breadcrumbs.config.BreadcrumbsConfig
+import com.bluetriangle.analytics.checkout.PurchaseDeduplicator
 import com.bluetriangle.analytics.checkout.config.CheckoutConfig
 import com.bluetriangle.analytics.checkout.event.CheckoutEvent
 import com.bluetriangle.analytics.checkout.event.CheckoutEventReporter
@@ -51,6 +52,7 @@ import com.bluetriangle.analytics.jank.JankFrameMonitor
 import com.bluetriangle.analytics.launchtime.LaunchMonitor
 import com.bluetriangle.analytics.launchtime.LaunchReporter
 import com.bluetriangle.analytics.lifecycle.LifecycleRegistry
+import com.bluetriangle.analytics.model.BTTSymbolType
 import com.bluetriangle.analytics.networkcapture.CapturedRequest
 import com.bluetriangle.analytics.networkcapture.NetworkError
 import com.bluetriangle.analytics.networkcapture.NetworkErrorHolder
@@ -628,7 +630,9 @@ class Tracker private constructor(
         applyGlobalFields(timer)
         loadCustomVariables(timer)
         timer.nativeAppProperties.add(deviceInfoProvider.getDeviceInfo())
-        timer.setField(FIELD_SESSION_ID, sessionManager.sessionData.sessionId)
+        val sessionId = sessionManager.sessionData.sessionId
+        timer.setField(FIELD_SESSION_ID, sessionId)
+        PurchaseDeduplicator.deduplicate(timer, sessionId)
         return TimerRunnable(configuration, timer, shouldSendCapturedRequests)
     }
 
@@ -1454,6 +1458,10 @@ class Tracker private constructor(
         globalPropertiesStore.setCustomCategory(CustomCategory.Category5, value)
     }
 
+    fun reportJSHang(screen: String, durationMs: Long) {
+        jankFrameMonitor?.recordJSHang(screen, durationMs * 1_000_000)
+    }
+
     @JvmOverloads
     fun trackError(message: String, threadStack: String? = null) {
         trackException(message, threadStack, object : Throwable() {
@@ -1488,7 +1496,7 @@ class Tracker private constructor(
         val mostRecentTimer = getMostRecentTimer()
         mostRecentTimer?.generateNativeAppProperties()
 
-        val exceptionInfo = Utils.exceptionToStacktrace(message, exception)
+        val exceptionInfo = Utils.exceptionToStacktrace(message, exception, false)
         trackerExecutor.submit(
             CrashRunnable(
                 configuration,
@@ -1572,7 +1580,7 @@ class Tracker private constructor(
         MemoryWarning(BTTEvent.MemoryWarning),
         ForceRestart(BTTEvent.ForceRestart),
         FatalANR(BTTEvent.FatalANR),
-        AccessResourceUsage(BTTEvent.AccessResourceUsage),
+        ExcessResourceUsage(BTTEvent.ExcessResourceUsage),
         NetworkError(BTTEvent.NetworkError),
         BTTConfigUpdateError;
 
@@ -1589,7 +1597,7 @@ class Tracker private constructor(
         internal val isFatal: Boolean?
             get() = when (this) {
                 NativeAppCrash, FatalANR -> true
-                ANRWarning, MemoryWarning, ForceRestart, AccessResourceUsage, NetworkError -> false
+                ANRWarning, MemoryWarning, ForceRestart, ExcessResourceUsage, NetworkError -> false
                 BTTConfigUpdateError -> null
             }
 
@@ -1861,6 +1869,7 @@ class Tracker private constructor(
                             instance?.disable()
                             deInitializeSessionManager()
                             instance = null
+                            notifyCurrentSessionConfigToCrossPlatformSDK()
                         }
                     }
 
@@ -1870,12 +1879,14 @@ class Tracker private constructor(
                             instance?.appLaunchReporter?.reportAppInstall(installTime)
                         }
                     }
-
-                    notifyConfigToCrossPlatformSDK()
                 }
             }
 
-            notifyConfigToCrossPlatformSDK()
+            // While tracking is enabled, SessionManager notifies on its own (restored/new session or config
+            // applied). DisabledModeSessionManager never does, so deliver the disabled state here.
+            if (sessionManager is DisabledModeSessionManager) {
+                notifyCurrentSessionConfigToCrossPlatformSDK()
+            }
         }
 
         @Volatile
@@ -1888,17 +1899,39 @@ class Tracker private constructor(
         @JvmStatic
         fun setConfigurationListener(listener: IConfigListener?) {
             sharedConfigListener = listener
-            if (listener != null && ::configurationRepository.isInitialized) {
-                notifyConfigToCrossPlatformSDK()
+            if (listener != null) {
+                notifyCurrentSessionConfigToCrossPlatformSDK()
             }
         }
 
-        private fun notifyConfigToCrossPlatformSDK() {
+        /**
+         * Notifies the cross-platform config listener with the given session's configuration.
+         * Called by [SessionManager] whenever a session's configuration changes (new/expired session
+         * or remote config applied mid-session).
+         */
+        internal fun notifyConfigToCrossPlatformSDK(
+            sessionData: SessionData,
+            enableAllTracking: Boolean = true
+        ) {
+            val listener = sharedConfigListener ?: return
+            val sdkConfiguration = sessionData.toSdkConfiguration(enableAllTracking)
             postDelayedMain({
-                sharedConfigListener?.onConfigurationChanged(
-                    configurationRepository.get().toSdkConfiguration()
-                )
+                listener.onConfigurationChanged(sdkConfiguration)
             }, 50)
+        }
+
+        /**
+         * Delivers the current session's configuration. While tracking is disabled by remote config
+         * the [DisabledModeSessionManager]'s standby session is sent with `enableAllTracking = false`.
+         */
+        private fun notifyCurrentSessionConfigToCrossPlatformSDK() {
+            if (!::sessionManager.isInitialized) return
+
+            val manager = sessionManager
+            notifyConfigToCrossPlatformSDK(
+                manager.sessionData,
+                enableAllTracking = manager !is DisabledModeSessionManager
+            )
         }
 
         private fun BlueTriangleConfiguration.updateConfiguration(sessionData: SessionData) {

@@ -69,6 +69,15 @@
         app:layout_constraintTop_toTopOf="@+id/get_quote_button" />
 
     <Button
+        android:id="@+id/purchase_confirmation"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="Purchase Confirmation"
+        app:layout_constraintBottom_toTopOf="@+id/cpu_heavy_task"
+        app:layout_constraintStart_toStartOf="@+id/cpu_heavy_task" />
+
+    <Button
         android:id="@+id/cpu_heavy_task"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

@@ -11,16 +11,11 @@ import android.view.ViewGroup
 import android.widget.Button
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.bluetriangle.android.demo.CheckoutActivity
 import com.bluetriangle.android.demo.R
 import com.bluetriangle.android.demo.compose.ComposeMainActivity
 import com.bluetriangle.android.demo.groupingpoc.QuoteRequestHelper
-import com.bluetriangle.android.demo.kotlin.HybridDemoLayoutActivity
-import com.bluetriangle.android.demo.kotlin.JankTestActivity
 import com.bluetriangle.android.demo.kotlin.MemoryTestViewModel.MemoryBlock
-import com.bluetriangle.android.demo.kotlin.ScrollJankTestActivity
-import kotlin.concurrent.thread
-import kotlin.math.atan
-import kotlin.math.tan
 
 class FourthTabFragment : Fragment() {
 
@@ -62,13 +57,17 @@ class FourthTabFragment : Fragment() {
         view.findViewById<Button>(R.id.anr_button).setOnClickListener {
             Thread.sleep(6000)
 
-            postDelayedUI(4000){
+            postDelayedUI(4000) {
                 Thread.sleep(6000)
             }
 
-            postDelayedUI(10000){
+            postDelayedUI(10000) {
                 Thread.sleep(6000)
             }
+        }
+
+        view.findViewById<Button>(R.id.purchase_confirmation).setOnClickListener {
+            startActivity(Intent(context, CheckoutActivity::class.java))
         }
 
         view.findViewById<Button>(R.id.launch_compose).setOnClickListener {

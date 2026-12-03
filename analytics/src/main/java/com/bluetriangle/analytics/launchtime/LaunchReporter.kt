@@ -55,6 +55,7 @@ internal class LaunchReporter(
             setField(Timer.FIELD_UNLOAD_EVENT_START, startTime)
             setPageName(launchPageName)
             setContentGroupName("LaunchTime")
+            setTrafficSegmentName("LaunchTime")
             setTimeOnPage(duration)
             pageTimeCalculator = {
                 duration

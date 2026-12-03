@@ -34,6 +34,10 @@
             android:exported="false"
             android:label="@string/network_tracking_test"/>
         <activity
+            android:name=".CheckoutActivity"
+            android:exported="false"
+            android:label="@string/purchase_confirmation"/>
+        <activity
             android:name=".kotlin.HybridDemoLayoutActivity"
             android:exported="false"
             android:label="@string/hybrid_demo"/>
